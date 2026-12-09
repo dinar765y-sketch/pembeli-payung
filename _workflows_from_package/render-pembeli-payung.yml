@@ -1,0 +1,71 @@
+name: render-pembeli-payung
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chunk:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          pip install -q numpy pillow opencv-python-headless
+      - name: Compile renderer + render chunk (126 frames, total 1512 = 50.4s @30fps)
+        run: |
+          g++ -O3 -march=native -ffast-math -shared -fPIC -o librender.so renderer.cpp
+          mkdir -p chunks
+          python3 render_chunk.py $(( ${{ matrix.i }} * 126 )) $(( (${{ matrix.i }} + 1) * 126 )) chunks/c${{ matrix.i }}.mp4
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames -show_entries format=duration -of default=noprint_wrappers=1 chunks/c${{ matrix.i }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.i }}
+          path: chunks/c${{ matrix.i }}.mp4
+          retention-days: 3
+  assemble:
+    needs: chunk
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          path: chunks
+          merge-multiple: true
+      - name: Concat + mux vo_final + QA
+        run: |
+          ls -lh chunks/
+          for i in $(seq 0 11); do echo "file 'chunks/c$i.mp4'"; done > concat.txt
+          cat concat.txt
+          ffmpeg -v error -y -f concat -safe 0 -i concat.txt -i vo_final.mp3 \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
+            -movflags +faststart FINAL-PEMBELI-PAYUNG.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -show_entries format=duration,size -of default=noprint_wrappers=1 FINAL-PEMBELI-PAYUNG.mp4 | tee qa-report.txt
+          python3 qa/motion-metrics.py FINAL-PEMBELI-PAYUNG.mp4 | tee -a qa-report.txt
+          ffmpeg -v error -y -i FINAL-PEMBELI-PAYUNG.mp4 -vf "fps=1/4.2,scale=270:480,tile=4x3" -frames:v 1 contact-sheet.jpg
+          ls -lh FINAL-PEMBELI-PAYUNG.mp4 contact-sheet.jpg qa-report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FINAL-PEMBELI-PAYUNG
+          path: |
+            FINAL-PEMBELI-PAYUNG.mp4
+            contact-sheet.jpg
+            qa-report.txt
+          retention-days: 7

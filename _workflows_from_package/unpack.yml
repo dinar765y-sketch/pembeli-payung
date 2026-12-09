@@ -1,0 +1,27 @@
+name: unpack
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack paket
+        run: |
+          set -eux
+          ls -la
+          unzip -o pembeli-payung-paket.zip
+          rm -f pembeli-payung-paket.zip
+          ls -la
+          mkdir -p _workflows_from_package
+          find . -path './.git' -prune -o -path '*/.github/workflows/*' -type f -print -exec cp -v {} _workflows_from_package/ \;
+          ls -la _workflows_from_package || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git reset -- .github/workflows/
+          git status --short
+          git commit -m "Unpack pembeli-payung paket" || echo "Tidak ada perubahan"
+          git push

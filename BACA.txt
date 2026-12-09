@@ -1,0 +1,7 @@
+Mesin video 3D buatan sendiri (tanpa Remotion/Three.js). Perlu: g++, python3 + numpy + opencv + pillow + scipy, ffmpeg.
+1) g++ -O3 -march=native -ffast-math -shared -fPIC -o librender.so renderer.cpp
+2) python3 video.py contoh.jpg 1.0 5.5 9.8      (render frame uji pada detik tertentu)
+3) python3 render_chunk.py 0 260 chunks/c0.mp4  (render potongan frame)
+4) python3 audio.py                              (buat musik dan efek suara: bed.wav)
+Ubah cerita di shots.py (daftar SHOTS), narasi di video.py (NARR), karakter di sprites.py, desa di world.py.
+Catatan: path /home/claude/vid ditulis langsung di beberapa file; sesuaikan.

@@ -1,0 +1,22 @@
+name: unpack-pembeli-payung
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip paket, commit (workflow files NOT committed by this job)
+        run: |
+          unzip -o pembeli-payung-paket.zip
+          rm -f pembeli-payung-paket.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git reset -q -- .github/workflows/
+          git checkout -- .github/workflows/ 2>/dev/null || true
+          git status --short
+          git commit -m "unpack pembeli-payung paket" || echo "nothing to commit"
+          git push
