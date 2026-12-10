@@ -68,16 +68,18 @@ jobs:
           ls -lh PEMBELI-PAYUNG-final.mp4
       - name: QA Rule 26 + contact sheet
         run: |
-          mkdir -p qa
-          python3 qa/rule26.py PEMBELI-PAYUNG-final.mp4 qa/contact-sheet.png > qa/qa-report.txt 2>&1; echo "rule26 exit=$?"
-          cat qa/qa-report.txt
-          ffprobe -hide_banner -i PEMBELI-PAYUNG-final.mp4 > qa/ffprobe.txt 2>&1; cat qa/ffprobe.txt
+          mkdir -p qa-out
+          { echo "Rule 26 motion-metrics per segmen chunk 4.2 dtk"; for i in $(seq 0 11); do S=$(awk "BEGIN{print $i*4.2}"); E=$(awk "BEGIN{print ($i+1)*4.2}"); echo "== segmen $i $S-$E =="; python3 qa/motion-metrics.py PEMBELI-PAYUNG-final.mp4 $S $E || true; done; } > qa-out/qa-report.txt 2>&1
+          cat qa-out/qa-report.txt
+          ffmpeg -y -i PEMBELI-PAYUNG-final.mp4 -vf "fps=1/4.2,scale=270:480,tile=4x3" -frames:v 1 qa-out/contact-sheet.png
+          ffprobe -hide_banner -i PEMBELI-PAYUNG-final.mp4 > qa-out/ffprobe.txt 2>&1; cat qa-out/ffprobe.txt
+          ls -lh qa-out/
       - uses: actions/upload-artifact@v4
         with:
           name: FINAL-PEMBELI-PAYUNG
           path: |
             PEMBELI-PAYUNG-final.mp4
-            qa/qa-report.txt
-            qa/contact-sheet.png
-            qa/ffprobe.txt
+            qa-out/qa-report.txt
+            qa-out/contact-sheet.png
+            qa-out/ffprobe.txt
           if-no-files-found: error
