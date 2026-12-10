@@ -20,6 +20,8 @@ jobs:
           pip install -q numpy pillow
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg g++ > /dev/null
           ffmpeg -version | head -1
+          g++ -O3 -march=native -fopenmp -shared -fPIC -o librender.so renderer.cpp -lm
+          ls -lh librender.so
       - name: Render chunk ${{ matrix.chunk }}
         run: python3 render_chunk.py ${{ matrix.chunk }} ${{ matrix.chunk }} chunk_${{ matrix.chunk }}.mp4
       - name: Info
