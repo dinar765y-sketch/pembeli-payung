@@ -23,7 +23,11 @@ jobs:
           g++ -O3 -march=native -fopenmp -shared -fPIC -o librender.so renderer.cpp -lm
           ls -lh librender.so
       - name: Render chunk ${{ matrix.chunk }}
-        run: python3 render_chunk.py ${{ matrix.chunk }} ${{ matrix.chunk }} chunk_${{ matrix.chunk }}.mp4
+        run: |
+          S=$(( ${{ matrix.chunk }} * 126 ))
+          E=$(( S + 126 ))
+          echo "chunk ${{ matrix.chunk }} frame $S-$E"
+          python3 render_chunk.py $S $E chunk_${{ matrix.chunk }}.mp4
       - name: Info
         run: ffprobe -hide_banner -i chunk_${{ matrix.chunk }}.mp4 2>&1 | grep -E 'Duration|Video'
       - uses: actions/upload-artifact@v4
