@@ -17,8 +17,8 @@ jobs:
         with: {python-version: '3.11'}
       - name: Deps
         run: |
-          pip install -q numpy pillow
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg g++ > /dev/null
+          pip install -q numpy pillow opencv-python-headless
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg g++ fontconfig > /dev/null
           ffmpeg -version | head -1
           g++ -O3 -march=native -fopenmp -shared -fPIC -o librender.so renderer.cpp -lm
           ls -lh librender.so
@@ -41,7 +41,7 @@ jobs:
         with: {python-version: '3.11'}
       - name: Deps
         run: |
-          pip install -q numpy pillow
+          pip install -q numpy pillow opencv-python-headless
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - uses: actions/download-artifact@v4
         with: {pattern: 'chunk-*', path: chunks, merge-multiple: true}
