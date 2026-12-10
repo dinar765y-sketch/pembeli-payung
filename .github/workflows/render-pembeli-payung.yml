@@ -69,7 +69,7 @@ jobs:
       - name: QA Rule 26 + contact sheet
         run: |
           mkdir -p qa-out
-          { echo "Rule 26 motion-metrics per segmen chunk 4.2 dtk"; for i in $(seq 0 11); do S=$(awk "BEGIN{print $i*4.2}"); E=$(awk "BEGIN{print ($i+1)*4.2}"); echo "== segmen $i $S-$E =="; python3 qa/motion-metrics.py PEMBELI-PAYUNG-final.mp4 $S $E || true; done; } > qa-out/qa-report.txt 2>&1
+          { echo "Rule 26 motion-metrics PEMBELI-PAYUNG-final.mp4"; python3 qa/motion-metrics.py PEMBELI-PAYUNG-final.mp4; } > qa-out/qa-report.txt 2>&1
           cat qa-out/qa-report.txt
           ffmpeg -y -i PEMBELI-PAYUNG-final.mp4 -vf "fps=1/4.2,scale=270:480,tile=4x3" -frames:v 1 qa-out/contact-sheet.png
           ffprobe -hide_banner -i PEMBELI-PAYUNG-final.mp4 > qa-out/ffprobe.txt 2>&1; cat qa-out/ffprobe.txt
